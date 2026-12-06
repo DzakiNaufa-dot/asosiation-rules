@@ -1,0 +1,321 @@
+=====================================================================
+  CHEAT SHEET KUIS DATA MINING
+  Association Rule, Recommender System, dan Analisis Klaster
+  Sumber: PPT dosen (Dr. Muhammad Ahsan, ITS) + Notion asdos (Week 11-12)
+=====================================================================
+
+#####################################################################
+BAGIAN A. ASSOCIATION RULE (MARKET BASKET ANALYSIS)
+#####################################################################
+
+A1. KONSEP
+- Association rule mencari pola keterkaitan antar-item dalam data
+  transaksi. Bentuknya X -> Y.
+  X = antecedent (kondisi), Y = consequent (hasil).
+- Aturan ini menunjukkan KO-OKURENSI, BUKAN SEBAB-AKIBAT.
+- Format data: binary transaction matrix
+  (1 = item dibeli, 0 = item tidak dibeli).
+- Itemset = kumpulan item: 1-itemset {Bread}, 2-itemset {Bread, Butter},
+  dan seterusnya sampai k-itemset.
+- Frequent itemset = itemset dengan support >= minimum support.
+
+A2. RUMUS UTAMA (N = total transaksi)
+  Support(X)      = n(X) / N
+  Support(X->Y)   = n(X dan Y) / N
+  Confidence(X->Y)= Support(X dan Y) / Support(X) = P(Y|X)
+  Lift(X->Y)      = Confidence(X->Y) / Support(Y)
+                  = P(X dan Y) / [P(X) P(Y)]
+  Leverage(X,Y)   = Support(X,Y) - Support(X) x Support(Y)
+  Conviction(X->Y)= [1 - Support(Y)] / [1 - Confidence(X->Y)]
+
+A3. INTERPRETASI
+  Lift > 1  : asosiasi positif (X menaikkan peluang Y)
+  Lift = 1  : independen
+  Lift < 1  : asosiasi negatif
+  Leverage  : + positif, 0 independen, - negatif
+  Conviction: > 1 positif, = 1 independen,
+              tak hingga jika confidence = 1 (tidak ada X tanpa Y)
+
+  SIMETRI (sering dijebak):
+  - Support, Lift, dan Leverage SIMETRIS: X->Y sama dengan Y->X.
+  - Confidence dan Conviction BERARAH: X->Y bisa berbeda dari Y->X.
+
+A4. KAPAN MEMAKAI YANG MANA (urutan pipeline)
+  1) Support         -> filter awal: apakah kombinasi cukup sering?
+                        (sekaligus menunjukkan skala dampak bisnis)
+  2) Frequent itemset-> hasil filter min support (Apriori/FP-Growth)
+  3) Confidence      -> keandalan aturan berarah:
+                        "pembeli X, tawarkan Y" (filter min confidence)
+  4) Lift            -> validasi apakah asosiasinya nyata, lalu ranking
+  Aturan yang baik: support cukup + confidence tinggi + lift > 1.
+  JEBAKAN: confidence tinggi bisa "menipu" jika Y memang populer,
+  karena lift-nya bisa ~1 atau < 1.
+
+A5. CONTOH DOSEN (10 transaksi; susu 8, roti 7, kopi 5, gula 4)
+  {kopi}->{gula}        S=0,40  C=0,80  L=2,00  -> KUAT
+  {roti}->{susu}        S=0,60  C=0,86  L=1,07  -> MENIPU (lift ~1)
+  {mentega,roti}->{susu} S=0,20 C=0,67  L=0,83  -> NEGATIF
+
+  CONTOH ASDOS (N=1000; Bread 400, Butter 300, keduanya 250)
+  Support = 0,25; Confidence = 0,625; Lift = 0,625/0,30 = 2,08
+  Leverage = 0,25 - 0,4 x 0,3 = 0,13
+  Conviction = 0,70/0,375 = 1,87
+
+A6. ALGORITMA APRIORI
+- Apriori property (downward closure): jika suatu itemset frequent,
+  semua subset-nya frequent. Jika tidak frequent, semua superset-nya
+  dipangkas (pruning) dan tidak perlu diperiksa.
+- Langkah:
+  1) Hitung support 1-itemset, buang yang di bawah min support.
+  2) Bentuk kandidat 2-itemset, hitung support, buang yang tidak lolos.
+  3) Lanjut ke 3-itemset, dan seterusnya, sampai tidak ada itemset baru.
+  4) Bentuk aturan, lalu saring dengan min confidence.
+- Min support lebih rendah -> lebih banyak itemset/aturan.
+
+A7. APRIORI vs FP-GROWTH
+  Aspek        | Apriori                 | FP-Growth
+  Pendekatan   | Candidate generation    | Pattern growth
+  Struktur     | Kandidat itemset        | FP-Tree (pohon)
+  Scan data    | Berulang tiap level     | Umumnya 2 kali
+  Kinerja      | Lambat jika kandidat    | Efisien untuk data
+               | sangat banyak           | besar/padat
+  Konsep       | Mudah                   | Lebih kompleks
+  Jika min support sama, hasil frequent itemset SAMA.
+  Langkah FP-Tree:
+   1) Hitung frekuensi item
+   2) Buang item yang tidak lolos min support
+   3) Urutkan item tiap transaksi berdasarkan frekuensi global
+   4) Transaksi dengan prefix sama berbagi jalur
+
+A8. ALUR SELEKSI ATURAN (asdos)
+  min confidence -> lift > 1 -> urutkan berdasarkan lift -> top-N
+  -> pertimbangkan relevansi bisnis.
+  Visualisasi:
+  - Scatter plot (X = support, Y = confidence, warna = lift)
+  - Graph network (node = produk, panah = antecedent -> consequent)
+  - Grouped matrix, heatmap
+  Strategi bisnis: rak berdekatan, bundling, rekomendasi produk
+  pelengkap.
+
+A9. KODE
+  Python: from mlxtend.frequent_patterns import apriori, fpgrowth,
+          association_rules
+          apriori(df_bool, min_support=0.05, use_colnames=True,
+                  max_len=3)
+          association_rules(itemsets, metric="confidence",
+                            min_threshold=0.5)
+  R:      library(arules)
+          trans <- as(data_binary, "transactions")
+          rules <- apriori(trans, parameter=list(support=0.05,
+                     confidence=0.5, minlen=2, target="rules"))
+          inspect(sort(rules, by="lift"))
+  Data Groceries (R arules): 9.835 transaksi, 169 item.
+
+#####################################################################
+BAGIAN B. RECOMMENDATION SYSTEM
+#####################################################################
+
+B1. EMPAT JENIS
+  Rule-Based    : aturan IF-THEN (dari data/pakar/konteks)
+  Content-Based : item mirip dengan yang pernah disukai user tersebut
+  Collaborative : item yang disukai user lain dengan selera serupa
+  Hybrid        : gabungan >= 2 metode
+
+B2. RULE-BASED
+- Deterministik dan mudah ditelusuri.
+- Tiga sumber aturan:
+  (a) Data-driven: association rule (Apriori/FP-Growth)
+  (b) Domain-expert: aturan dari pakar/bisnis,
+      mis. IF usia<25 AND Mahasiswa THEN tabungan bebas admin
+  (c) Context-aware: kondisi real-time/IoT,
+      mis. IF hujan AND pagi THEN promo kopi panas
+- (+) Mudah dijelaskan, siap untuk user baru, ringan.
+- (-) Kurang personal, sulit dipelihara (rule conflicts).
+
+B3. CONTENT-BASED (CB)
+- Item profile (fitur/metadata/TF-IDF) dan user profile (rata-rata
+  fitur item yang disukai) -> cosine similarity -> Top-N.
+- cos(a,b) = a.b / (||a|| ||b||)
+- TF-IDF (sklearn): w = tf x [ln((1+n)/(1+df)) + 1]
+- (+) Mandiri, ITEM BARU langsung bisa direkomendasikan, mudah
+  dijelaskan.
+- (-) OVERSPECIALIZATION (tanpa serendipity), cold-start USER baru,
+  bergantung pada metadata.
+
+B4. COLLABORATIVE FILTERING (CF)
+- Memory-based:
+  * User-based: cari tetangga dengan Pearson/cosine.
+  * Item-based (Amazon): item mirip jika dinilai tinggi oleh user
+    yang sama.
+  * Beda dengan association rule: item-based CF memakai matriks
+    rating seluruh user, association rule hanya ko-okurensi dalam
+    keranjang.
+- Pearson: sim(u,v) = S(rui - ru_bar)(rvi - rv_bar) /
+           sqrt(S(rui - ru_bar)^2) sqrt(S(rvi - rv_bar)^2)
+- Prediksi (mean-centered):
+  r_hat = ru_bar + S sim(u,v)(rvi - rv_bar) / S|sim(u,v)|
+- CONTOH: rating Ani untuk Blade Runner.
+  sim Budi = 0,872, Citra = 0,966, Dodi = -1, Eka = -0,805.
+  Pakai k = 2 (Citra, Budi). Rata-rata: Ani 3,75, Budi 4,2, Citra 3,6.
+  r_hat = 3,75 + [0,872(5-4,2) + 0,966(4-3,6)] / (0,872+0,966)
+        = 4,34
+- Model-based (matrix factorization): R ~ P x Q (k faktor laten)
+  r_hat = mu + bu + bi + pu.qi
+  Minimalkan S(r - r_hat)^2 + lambda(regularisasi), dilatih dengan SGD.
+  MovieTweetings RMSE: global 1,749 -> bias 1,368 -> MF 1,365.
+- (+) Serendipity, tanpa metadata.
+- (-) Cold-start (user DAN item baru), sparsity, popularity bias.
+
+B5. EVALUASI
+  RMSE = sqrt(mean((r - r_hat)^2)),  MAE = mean(|r - r_hat|)
+  Precision@K = |top-K irisan relevan| / K
+  Recall@K    = |top-K irisan relevan| / |relevan|
+  (10 rekomendasi, 3 relevan -> P@10 = 0,3)
+  Ukuran lain: coverage, diversity, novelty, uji A/B.
+
+B6. HYBRID
+  Weighted : skor = a x CF + (1-a) x CB
+             contoh: 0,6(0,8) + 0,4(0,4) = 0,64
+             a = 1 -> popularity bias; a = 0 -> overspecialization
+  Switching: user baru -> CB/Rule/populer; user lama -> CF
+  Mixed    : hasil tiap metode tampil berdampingan (carousel),
+             skor tidak digabung
+  (+) Akurat, atasi cold-start dan filter bubble, adaptif terhadap
+      sparsity.
+  (-) Arsitektur kompleks, komputasi besar, tuning sulit (A/B).
+
+B7. PETA MASALAH -> SOLUSI
+  Cold-start user baru -> Rule-based / switching ke populer / CB
+  Cold-start item baru -> CB
+  Overspecialization   -> CF / Hybrid
+  Sparsity             -> Matrix factorization / Hybrid
+
+#####################################################################
+BAGIAN C. ANALISIS KLASTER (DATA METRIK, NON-METRIK, CAMPURAN)
+#####################################################################
+
+C1. DASAR
+- Unsupervised (tanpa label): homogen di dalam klaster, heterogen
+  antarklaster.
+- Lima keluarga algoritma: hierarki, PARTISI (K-family), density
+  (DBSCAN), model (GMM/EM), grid (STING/CLIQUE).
+- Jarak sesuai tipe data:
+  numerik  -> Euclidean (STANDARDISASI jika satuan berbeda)
+  kategorik-> simple matching (delta = 0 sama, 1 beda)
+  campuran -> jarak Huang (bobot gamma)
+- Kerangka umum: (1) pilih k pusat, (2) tugaskan objek ke pusat
+  terdekat, (3) perbarui pusat, (4) ulangi sampai stabil.
+
+C2. TABEL K-FAMILY
+ Algoritma   | Data       | Pusat         | Jarak             | Outlier
+ K-Means     | Numerik    | Mean/centroid | Euclidean^2       | Sensitif
+ K-Medoids   | Numerik/   | Medoid (objek | Bebas (Manhattan, | Tahan
+             | mat. jarak | nyata)        | Gower)            |
+ K-Modes     | Kategorik  | Modus         | Mismatch          | Kuat
+ K-Prototypes| Campuran   | Mean + modus  | Eucl^2 + g x mism.| Sedang
+ Alasan K-means tidak bisa untuk kategorik: rata-rata "Surabaya"
+ tidak terdefinisi.
+
+C3. K-MEANS (MacQueen 1967)
+  W/SSE = S_l S_(xi di Cl) ||xi - mu_l||^2 ;  mu_l = rata-rata anggota
+  W tidak pernah naik di setiap iterasi.
+  CONTOH A(1,1) B(1,0) C(0,2) D(2,4) E(3,5), k=2, awal A dan C:
+   It1: {A,B} {C,D,E}  centroid (1;0,5) (1,67;3,67)  W = 9,83
+   It2: {A,B,C} {D,E}  (C pindah)  centroid (0,67;1) (2,5;4,5)  W = 3,67
+   It3: tetap -> konvergen
+  Tip: cukup bandingkan d^2 (tanpa akar).
+  Centroid TIDAK harus titik data.
+  sklearn: k-means++, n_init, inertia_ = W.
+  (-) k harus ditentukan, peka centroid awal, pencilan, dan skala.
+
+C4. K-MEDOIDS / PAM (Kaufman & Rousseeuw 1990)
+  Medoid = objek dengan total jarak terkecil ke anggota lain.
+  TC = S jarak setiap objek ke medoid terdekat.
+  BUILD (medoid awal) -> SWAP: dTC = TC baru - TC lama.
+  Ambil dTC paling negatif. BERHENTI jika tidak ada dTC < 0
+  (dTC = 0 TIDAK diterima).
+  CONTOH A-E, awal {A,C}: TC = 8,07.
+   Swap C->D: dTC = -4,24 -> medoid {A,D}, TC = 3,83.
+   Putaran 2: semua dTC >= 0 -> berhenti.
+   Hasil {A,B,C} dan {D,E}.
+  CONTOH ASDOS P1(10,20) P2(12,24) P3(50,90 outlier):
+   cost P1 = 85,09; P2 = 80,63 (terpilih); P3 = 156,78.
+   Mean K-means = (24; 44,67), terseret outlier.
+  Tahan pencilan: jarak tidak dikuadratkan dan pusat = objek nyata.
+  n besar: CLARA / FasterPAM.
+
+C5. K-MODES (Huang 1998)
+  d(X,Q) = S delta(xj, qj); delta = 0 jika sama, 1 jika beda.
+  Pusat = modus per atribut (kategori paling sering).
+  Seri -> tetapkan aturan pemutus (mis. kategori yang muncul pertama)
+  dan laporkan.
+  CONTOH 6 pelanggan (JK, Kota, Bayar), Q1 = O2, Q2 = O6:
+   It1: {O1,O2,O3} {O4,O5,O6}, biaya 5.
+   Modus baru Q1 = (P, Surabaya, E-wallet), Q2 = (L, Malang, Tunai).
+   It2: tidak ada yang pindah, biaya 3.
+
+C6. K-PROTOTYPES (Huang 1997)
+  d(x,Q) = S (x_num - q_num)^2 + gamma x S delta(x_kat, q_kat)
+  Prototipe = mean (numerik) + modus (kategorik).
+  WAJIB standardisasi z-score fitur numerik.
+  gamma -> 0      : mirip K-means (kategorik diabaikan)
+  gamma besar     : kategori mendominasi
+  default kmodes  : gamma = 0,5 x rata-rata SD fitur numerik
+  CONTOH 7 produk (warna, ukuran, harga z), gamma = 0,5:
+   mu = 16,8471, sigma = 5,7676 (populasi, ddof=0)
+   produk 4 ke Q1: (0,7183+1,0155)^2 + 0,5(2) = 4,01
+   produk 4 ke Q2: (0,7183-1,0651)^2 + 0,5(1) = 0,62 -> klaster 2
+   Hasil {1,2,3,6} dan {4,5,7}; biaya 4,23 -> 2,54.
+   Q1 = (merah, sedang, z = -0,7988), Q2 = (biru, besar, z = 1,0651)
+  Kode: KPrototypes(n_clusters=2, gamma=0.5, init="Cao")
+        .fit_predict(X, categorical=[0,1])
+        (indeks KOLOM KATEGORIK, bukan kolom numerik!)
+
+C7. NON K-BASED (asdos)
+  DBSCAN: tanpa K; parameter eps (radius) dan min_samples.
+          Titik: core / border / noise (label -1).
+          Bisa membentuk klaster melengkung dan mendeteksi outlier.
+  GMM   : campuran distribusi Normal multivariat, diestimasi dengan EM.
+          SOFT clustering (probabilitas keanggotaan); pilih komponen
+          dengan AIC/BIC.
+          K-means = HARD clustering.
+
+C8. EVALUASI KLASTER
+  Elbow : plot inertia_ (K-means/K-medoids) atau cost_
+          (K-modes/K-prototypes) terhadap K; cari titik siku.
+  Intrinsik (tanpa label):
+   Silhouette s(i) = (b - a) / max(a, b), rentang -1 sampai 1.
+     a = cohesion (rata-rata jarak ke klaster sendiri)
+     b = separation (rata-rata jarak ke klaster terdekat lain)
+     > 0,5 baik; negatif = kemungkinan salah klaster.
+     MAKIN BESAR MAKIN BAIK.
+   Davies-Bouldin: MAKIN KECIL MAKIN BAIK (< 1 bagus).
+  Ekstrinsik (butuh label asli):
+   ARI: 1 identik, 0 setara acak.
+   NMI: 0-1, makin dekat 1 makin sesuai.
+
+C9. MEMILIH ALGORITMA
+  Numerik, sedikit pencilan       -> K-means (+ standardisasi)
+  Numerik dengan pencilan / hanya
+  ada matriks jarak               -> K-medoids
+  Kategorik saja                  -> K-modes
+  Campuran                        -> K-prototypes
+                                     (alt: K-medoids + Gower)
+  Bentuk melengkung + noise       -> DBSCAN
+  Elips tumpang tindih / butuh
+  probabilitas                    -> GMM
+  Prinsip: standardisasi, jalankan multi-inisialisasi, pilih k dengan
+  elbow + silhouette, tafsirkan profil klaster, laporkan k, gamma,
+  dan metode inisialisasi.
+
+=====================================================================
+  JEBAKAN CEPAT
+  * Confidence tinggi belum tentu bagus -> cek lift.
+  * Lift simetris; confidence berarah.
+  * Association rule bukan sebab-akibat.
+  * CB atasi item baru; CF atasi overspecialization.
+  * PAM: dTC = 0 tidak diterima.
+  * Silhouette makin besar baik; DBI makin kecil baik.
+  * K-prototypes: categorical=[indeks kolom kategorik], standardisasi
+    numerik dulu.
+=====================================================================

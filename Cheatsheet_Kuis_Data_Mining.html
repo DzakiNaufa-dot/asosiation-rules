@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat Sheet Kuis Data Mining</title>
+<style>
+  :root{--ink:#1d2433;--muted:#5b6475;--line:#d9dee7;--a:#1f5fa8;--b:#0f7b6c;--c:#a3541c;--warn:#b42318;--bg:#f7f8fa}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 "Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px}
+  header{border-bottom:3px solid var(--ink);margin-bottom:16px;padding-bottom:8px}
+  h1{margin:0;font-size:24px}
+  header p{margin:4px 0 0;color:var(--muted)}
+  nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  nav a{text-decoration:none;color:#fff;padding:4px 10px;border-radius:4px;font-weight:600;font-size:13px}
+  h2{font-size:18px;color:#fff;padding:6px 12px;border-radius:4px;margin:28px 0 12px}
+  .A h2{background:var(--a)} .B h2{background:var(--b)} .C h2{background:var(--c)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+  .card h3{margin:0 0 6px;font-size:15px}
+  .A .card h3{color:var(--a)} .B .card h3{color:var(--b)} .C .card h3{color:var(--c)}
+  .f{font-family:Consolas,"Courier New",monospace;background:#f1f3f7;border-left:3px solid #9aa4b5;padding:6px 8px;margin:6px 0;white-space:pre-wrap;font-size:13px}
+  table{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0}
+  th,td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+  th{background:#eef1f6}
+  ul{margin:4px 0;padding-left:18px} li{margin:2px 0}
+  .warn{background:#fff4f2;border:1px solid #f3c7c0;border-left:4px solid var(--warn);border-radius:6px;padding:10px 14px;margin-top:12px}
+  .warn h3{color:var(--warn);margin:0 0 4px;font-size:15px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;background:#eef1f6;color:var(--muted)}
+  .wide{grid-column:1/-1}
+  @media print{body{background:#fff;font-size:11px}.wrap{padding:0}nav{display:none}.card{break-inside:avoid}h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Cheat Sheet Kuis Data Mining</h1>
+  <p>Association Rule · Recommender System · Analisis Klaster (K-Means, K-Medoids, K-Modes, K-Prototypes)<br>
+  Sumber: PPT dosen (Dr. Muhammad Ahsan, ITS) dan Notion asdos (Week 11–12)</p>
+  <nav>
+    <a href="#A" style="background:var(--a)">A. Association Rule</a>
+    <a href="#B" style="background:var(--b)">B. Recommender System</a>
+    <a href="#C" style="background:var(--c)">C. Analisis Klaster</a>
+    <a href="#J" style="background:var(--warn)">Jebakan</a>
+  </nav>
+</header>
+
+<!-- ===================== A ===================== -->
+<section class="A" id="A">
+<h2>A. Association Rule (Market Basket Analysis)</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Konsep</h3>
+    <ul>
+      <li>Aturan <b>X → Y</b>: X = <i>antecedent</i> (kondisi), Y = <i>consequent</i> (hasil).</li>
+      <li>Menunjukkan <b>ko-okurensi, bukan sebab-akibat</b>.</li>
+      <li>Data berbentuk <b>binary transaction matrix</b> (1 = dibeli, 0 = tidak).</li>
+      <li><b>Itemset</b>: 1-itemset {Bread}, 2-itemset {Bread, Butter}, dan seterusnya.</li>
+      <li><b>Frequent itemset</b>: itemset dengan support ≥ <b>min support</b>.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Rumus (N = total transaksi)</h3>
+<div class="f">Support(X→Y)    = n(X∩Y) / N
+Confidence(X→Y) = Supp(X∩Y) / Supp(X) = P(Y|X)
+Lift(X→Y)       = Conf(X→Y) / Supp(Y)
+                = P(X∩Y) / [P(X)·P(Y)]
+Leverage        = Supp(X,Y) − Supp(X)·Supp(Y)
+Conviction      = [1 − Supp(Y)] / [1 − Conf(X→Y)]</div>
+  </div>
+  <div class="card">
+    <h3>Interpretasi</h3>
+    <table>
+      <tr><th>Ukuran</th><th>&gt; acuan</th><th>= acuan</th><th>&lt; acuan</th></tr>
+      <tr><td>Lift (acuan 1)</td><td>Positif</td><td>Independen</td><td>Negatif</td></tr>
+      <tr><td>Leverage (acuan 0)</td><td>Positif</td><td>Independen</td><td>Negatif</td></tr>
+      <tr><td>Conviction (acuan 1)</td><td>Positif</td><td>Independen</td><td>—</td></tr>
+    </table>
+    <p>Conviction → ∞ jika confidence = 1 (tidak ada transaksi X tanpa Y).</p>
+    <p><b>Simetris:</b> support, lift, leverage. <b>Berarah:</b> confidence, conviction.</p>
+  </div>
+  <div class="card">
+    <h3>Kapan memakai yang mana (pipeline)</h3>
+    <ol style="margin:4px 0;padding-left:18px">
+      <li><b>Support</b>: filter awal, apakah kombinasi cukup sering? (skala dampak bisnis)</li>
+      <li><b>Frequent itemset</b>: hasil filter min support (Apriori/FP-Growth).</li>
+      <li><b>Confidence</b>: keandalan aturan berarah, "pembeli X, tawarkan Y".</li>
+      <li><b>Lift</b>: validasi asosiasi nyata, lalu urutkan aturan (ranking).</li>
+    </ol>
+    <p>Aturan yang baik memenuhi ketiganya: support cukup, confidence tinggi, dan <b>lift &gt; 1</b>.</p>
+  </div>
+  <div class="card">
+    <h3>Contoh dosen (10 transaksi)</h3>
+    <table>
+      <tr><th>Aturan</th><th>S</th><th>C</th><th>L</th><th>Makna</th></tr>
+      <tr><td>{kopi}→{gula}</td><td>0,40</td><td>0,80</td><td>2,00</td><td>Kuat</td></tr>
+      <tr><td>{roti}→{susu}</td><td>0,60</td><td>0,86</td><td>1,07</td><td>Menipu</td></tr>
+      <tr><td>{mentega,roti}→{susu}</td><td>0,20</td><td>0,67</td><td>0,83</td><td>Negatif</td></tr>
+    </table>
+    <p>Frekuensi: susu 8, roti 7, kopi 5, gula 4, mentega 3, telur 3.</p>
+  </div>
+  <div class="card">
+    <h3>Contoh asdos (N = 1000)</h3>
+    <p>Bread 400, Butter 300, Bread &amp; Butter 250.</p>
+<div class="f">Support    = 0,25
+Confidence = 250/400 = 0,625
+Lift       = 0,625/0,30 = 2,08
+Leverage   = 0,25 − 0,4×0,3 = 0,13
+Conviction = 0,70/0,375 = 1,87</div>
+  </div>
+  <div class="card">
+    <h3>Algoritma Apriori</h3>
+    <p><b>Apriori / downward closure property:</b> jika suatu itemset frequent, semua subset-nya frequent. Jika tidak frequent, semua superset-nya dipangkas.</p>
+    <ol style="margin:4px 0;padding-left:18px">
+      <li>Hitung support 1-itemset, lalu buang yang &lt; min support.</li>
+      <li>Bentuk kandidat 2-itemset, hitung support-nya, lalu buang yang tidak lolos.</li>
+      <li>Lanjut ke 3-itemset, dan seterusnya, sampai tidak ada itemset baru.</li>
+      <li>Bentuk aturan, lalu saring dengan min confidence.</li>
+    </ol>
+    <p>Min support lebih rendah → lebih banyak itemset dan aturan.</p>
+  </div>
+  <div class="card">
+    <h3>Apriori vs FP-Growth</h3>
+    <table>
+      <tr><th>Aspek</th><th>Apriori</th><th>FP-Growth</th></tr>
+      <tr><td>Pendekatan</td><td>Candidate generation</td><td>Pattern growth</td></tr>
+      <tr><td>Struktur</td><td>Kandidat itemset</td><td>FP-Tree</td></tr>
+      <tr><td>Scan data</td><td>Berulang tiap level</td><td>Umumnya 2×</td></tr>
+      <tr><td>Kinerja</td><td>Lambat jika kandidat banyak</td><td>Efisien untuk data besar/padat</td></tr>
+      <tr><td>Konsep</td><td>Mudah</td><td>Lebih kompleks</td></tr>
+    </table>
+    <p>Jika min support sama, hasil frequent itemset <b>sama</b>.</p>
+    <p>Langkah FP-Tree: hitung frekuensi → buang item yang tidak lolos → urutkan item per transaksi berdasarkan frekuensi global → prefix yang sama berbagi jalur.</p>
+  </div>
+  <div class="card">
+    <h3>Seleksi, visualisasi, dan kode</h3>
+    <p>min confidence → lift &gt; 1 → urutkan berdasarkan lift → top-N → relevansi bisnis.</p>
+    <p>Visualisasi: scatter (X = support, Y = confidence, warna = lift), graph network (panah antecedent → consequent), grouped matrix, heatmap.</p>
+<div class="f"># Python (mlxtend)
+apriori(df, min_support=0.05, use_colnames=True)
+association_rules(fi, metric="confidence",
+                  min_threshold=0.5)
+# R (arules)
+apriori(trans, parameter=list(support=0.05,
+        confidence=0.5, minlen=2, target="rules"))</div>
+  </div>
+</div>
+</section>
+
+<!-- ===================== B ===================== -->
+<section class="B" id="B">
+<h2>B. Recommendation System</h2>
+<div class="grid">
+  <div class="card wide">
+    <h3>Empat jenis: ringkasan</h3>
+    <table>
+      <tr><th>Metode</th><th>Dasar</th><th>Kelebihan</th><th>Kelemahan</th></tr>
+      <tr><td><b>Rule-Based</b></td><td>IF–THEN (data / pakar / konteks)</td><td>Transparan, ringan, siap untuk user baru</td><td>Kurang personal, aturan sulit dipelihara (rule conflicts)</td></tr>
+      <tr><td><b>Content-Based</b></td><td>Kemiripan atribut item dengan user profile</td><td>Mandiri, <b>item baru langsung bisa direkomendasikan</b>, mudah dijelaskan</td><td><b>Overspecialization</b>, cold-start <b>user</b> baru, bergantung pada metadata</td></tr>
+      <tr><td><b>Collaborative Filtering</b></td><td>Interaksi user dengan selera serupa</td><td>Serendipity, tanpa metadata</td><td>Cold-start (user &amp; item), <b>sparsity</b>, <b>popularity bias</b></td></tr>
+      <tr><td><b>Hybrid</b></td><td>Gabungan ≥ 2 metode</td><td>Akurat, atasi cold-start dan filter bubble</td><td>Kompleks, komputasi besar, tuning sulit</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Rule-Based</h3>
+    <ul>
+      <li><b>Data-driven</b>: association rule (Apriori/FP-Growth).</li>
+      <li><b>Domain-expert</b>: IF usia&lt;25 AND mahasiswa THEN tabungan bebas admin.</li>
+      <li><b>Context-aware</b>: IF hujan AND pagi THEN promo kopi panas.</li>
+      <li>Deterministik dan mudah diaudit.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Content-Based</h3>
+    <p>Item profile (fitur/TF-IDF) dan user profile → cosine similarity → Top-N.</p>
+<div class="f">cos(a,b) = a·b / (‖a‖·‖b‖)
+TF-IDF: w = tf × [ln((1+n)/(1+df)) + 1]</div>
+    <p>Bentuknya: teks/keyword (TF-IDF) atau metadata (genre, aktor, warna).</p>
+  </div>
+  <div class="card">
+    <h3>Collaborative Filtering: memory-based</h3>
+    <ul>
+      <li><b>User-based</b>: cari tetangga dengan Pearson/cosine.</li>
+      <li><b>Item-based</b> (Amazon): item mirip jika dinilai tinggi oleh user yang sama. Bedanya dengan association rule: item-based memakai matriks rating seluruh user, association rule hanya ko-okurensi dalam keranjang.</li>
+    </ul>
+<div class="f">sim(u,v) = Σ(r_ui−r̄_u)(r_vi−r̄_v) /
+           √Σ(r_ui−r̄_u)² · √Σ(r_vi−r̄_v)²
+r̂ = r̄_u + Σ sim·(r_vi − r̄_v) / Σ|sim|</div>
+  </div>
+  <div class="card">
+    <h3>Contoh: rating Ani untuk Blade Runner</h3>
+    <p>sim: Budi 0,872 · <b>Citra 0,966</b> · Dodi −1 · Eka −0,805. Ambil k = 2 (Citra, Budi).</p>
+    <p>Rata-rata: Ani 3,75 · Budi 4,2 · Citra 3,6.</p>
+<div class="f">r̂ = 3,75 + [0,872(5−4,2) + 0,966(4−3,6)]
+           / (0,872 + 0,966) = 4,34</div>
+    <p>Mean-centering mengoreksi bias user yang "pelit" atau "royal" memberi rating.</p>
+  </div>
+  <div class="card">
+    <h3>Model-based: Matrix Factorization</h3>
+<div class="f">R (user×item) ≈ P (user×k) · Q (k×item)
+r̂_ui = μ + b_u + b_i + p_uᵀq_i
+min Σ(r−r̂)² + λ_b(b_u²+b_i²) + λ_f(‖p‖²+‖q‖²)</div>
+    <p>Dilatih dengan SGD. Hasil RMSE pada MovieTweetings: rata-rata global 1,749 → bias saja 1,368 → MF (k = 20) 1,365.</p>
+  </div>
+  <div class="card">
+    <h3>Evaluasi</h3>
+<div class="f">RMSE = √mean(r − r̂)²     MAE = mean|r − r̂|
+Precision@K = |topK ∩ relevan| / K
+Recall@K    = |topK ∩ relevan| / |relevan|</div>
+    <p>10 rekomendasi dengan 3 relevan → P@10 = 0,3. Ukuran lain: coverage, diversity, novelty, uji A/B.</p>
+  </div>
+  <div class="card">
+    <h3>Hybrid</h3>
+    <ul>
+      <li><b>Weighted</b>: skor = α·CF + (1−α)·CB. Contoh: 0,6(0,8) + 0,4(0,4) = <b>0,64</b>. α = 1 → popularity bias; α = 0 → overspecialization.</li>
+      <li><b>Switching</b>: user baru → CB/Rule/populer; user lama → CF.</li>
+      <li><b>Mixed/Parallel</b>: hasil tiap metode tampil berdampingan (carousel), skor tidak digabung.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Peta masalah → solusi</h3>
+    <table>
+      <tr><td>Cold-start user baru</td><td>Rule / switching ke populer / CB</td></tr>
+      <tr><td>Cold-start item baru</td><td>Content-Based</td></tr>
+      <tr><td>Overspecialization</td><td>CF / Hybrid</td></tr>
+      <tr><td>Sparsity</td><td>Matrix factorization / Hybrid</td></tr>
+    </table>
+  </div>
+</div>
+</section>
+
+<!-- ===================== C ===================== -->
+<section class="C" id="C">
+<h2>C. Analisis Klaster: Data Metrik, Non-Metrik, Campuran</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Dasar</h3>
+    <ul>
+      <li>Unsupervised: <b>homogen di dalam</b> klaster, <b>heterogen antar</b>klaster.</li>
+      <li>Lima keluarga: hierarki, <b>partisi</b>, density, model (GMM), grid.</li>
+      <li>Jarak: numerik → Euclidean (<b>standardisasi</b>); kategorik → simple matching; campuran → Huang (γ).</li>
+      <li>Kerangka: pilih k pusat → tugaskan ke pusat terdekat → perbarui pusat → ulangi sampai stabil.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Tabel K-family</h3>
+    <table>
+      <tr><th>Algoritma</th><th>Data</th><th>Pusat</th><th>Jarak</th><th>Outlier</th></tr>
+      <tr><td>K-Means</td><td>Numerik</td><td>Mean</td><td>Euclidean²</td><td>Sensitif</td></tr>
+      <tr><td>K-Medoids</td><td>Numerik / matriks jarak</td><td>Objek nyata</td><td>Bebas</td><td>Tahan</td></tr>
+      <tr><td>K-Modes</td><td>Kategorik</td><td>Modus</td><td>Mismatch</td><td>Kuat</td></tr>
+      <tr><td>K-Prototypes</td><td>Campuran</td><td>Mean + modus</td><td>Eucl² + γ·mism</td><td>Sedang</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>K-Means <span class="tag">MacQueen 1967</span></h3>
+<div class="f">W = Σ_l Σ_{x∈C_l} ‖x − μ_l‖²,  μ_l = rata-rata</div>
+    <p>Contoh A(1,1) B(1,0) C(0,2) D(2,4) E(3,5), k = 2, centroid awal A dan C:</p>
+    <table>
+      <tr><th>It</th><th>Klaster</th><th>W</th></tr>
+      <tr><td>1</td><td>{A,B} {C,D,E}</td><td>9,83</td></tr>
+      <tr><td>2</td><td>{A,B,C} {D,E}, C pindah</td><td>3,67</td></tr>
+      <tr><td>3</td><td>tetap → konvergen</td><td>3,67</td></tr>
+    </table>
+    <p>Tip: bandingkan d² saja. Centroid tidak harus titik data. sklearn: k-means++, n_init, <code>inertia_</code>.</p>
+  </div>
+  <div class="card">
+    <h3>K-Medoids / PAM <span class="tag">Kaufman &amp; Rousseeuw 1990</span></h3>
+<div class="f">TC  = Σ jarak objek ke medoid terdekat
+ΔTC = TC baru − TC lama</div>
+    <p>BUILD → SWAP: ambil ΔTC paling negatif. <b>Berhenti jika tidak ada ΔTC &lt; 0</b> (ΔTC = 0 tidak diterima).</p>
+    <p>Contoh A–E, medoid awal {A,C}: TC = 8,07. Swap C→D (ΔTC −4,24) → medoid {A,D}, TC = 3,83. Putaran berikutnya berhenti.</p>
+    <p>Contoh asdos: P1(10,20), P2(12,24), P3(50,90). Cost P1 85,09; <b>P2 80,63</b>; P3 156,78. Mean K-means (24; 44,67) terseret outlier.</p>
+    <p>Untuk n besar: CLARA / FasterPAM.</p>
+  </div>
+  <div class="card">
+    <h3>K-Modes <span class="tag">Huang 1998</span></h3>
+<div class="f">d(X,Q) = Σ δ(x_j, q_j),  δ = 0 sama / 1 beda</div>
+    <p>Pusat = <b>modus</b> per atribut. Jika seri, tetapkan aturan pemutus.</p>
+    <p>Contoh 6 pelanggan, Q1 = O2, Q2 = O6. Iterasi 1: {O1–O3}, {O4–O6}, biaya 5. Modus baru Q1 = (P, Surabaya, E-wallet), Q2 = (L, Malang, Tunai). Iterasi 2 stabil, biaya 3.</p>
+  </div>
+  <div class="card">
+    <h3>K-Prototypes <span class="tag">Huang 1997</span></h3>
+<div class="f">d = Σ(x_num − q_num)² + γ·Σ δ(x_kat, q_kat)</div>
+    <ul>
+      <li>Prototipe = mean (numerik) + modus (kategorik).</li>
+      <li><b>Wajib z-score</b> pada fitur numerik.</li>
+      <li>γ → 0: setara K-means. γ besar: kategori mendominasi. Default kmodes: γ = 0,5 × rata-rata SD numerik.</li>
+    </ul>
+    <p>Contoh 7 produk, γ = 0,5. Produk 4 ke Q1: 3,01 + 1 = 4,01; ke Q2: 0,12 + 0,5 = 0,62 → klaster 2. Hasil {1,2,3,6} dan {4,5,7}, biaya 4,23 → 2,54.</p>
+<div class="f">KPrototypes(n_clusters=2, gamma=0.5, init="Cao")
+  .fit_predict(X, categorical=[0, 1])  # indeks kolom KATEGORIK</div>
+  </div>
+  <div class="card">
+    <h3>Non K-based (asdos)</h3>
+    <ul>
+      <li><b>DBSCAN</b>: tanpa K. Parameter <b>eps</b> dan <b>min_samples</b>. Titik dibagi menjadi core, border, dan noise (label −1). Cocok untuk klaster melengkung dan deteksi outlier.</li>
+      <li><b>GMM</b>: campuran Normal multivariat, diestimasi dengan EM. Menghasilkan <b>soft clustering</b> (probabilitas); jumlah komponen dipilih dengan AIC/BIC. K-means = hard clustering.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Evaluasi klaster</h3>
+    <ul>
+      <li><b>Elbow</b>: <code>inertia_</code> (K-means/medoids) atau <code>cost_</code> (K-modes/prototypes) terhadap K.</li>
+      <li><b>Silhouette</b> s = (b−a)/max(a,b), rentang −1 sampai 1; &gt; 0,5 baik. <b>Makin besar makin baik.</b> a = cohesion, b = separation.</li>
+      <li><b>Davies-Bouldin</b>: <b>makin kecil makin baik</b> (&lt; 1 bagus).</li>
+      <li>Ekstrinsik (butuh label): <b>ARI</b> (1 identik, 0 acak) dan <b>NMI</b> (0–1).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Memilih algoritma</h3>
+    <table>
+      <tr><td>Numerik, sedikit pencilan</td><td>K-means</td></tr>
+      <tr><td>Numerik dengan pencilan / matriks jarak</td><td>K-medoids</td></tr>
+      <tr><td>Kategorik saja</td><td>K-modes</td></tr>
+      <tr><td>Campuran</td><td>K-prototypes (alt: K-medoids + Gower)</td></tr>
+      <tr><td>Melengkung + noise</td><td>DBSCAN</td></tr>
+      <tr><td>Elips tumpang tindih</td><td>GMM</td></tr>
+    </table>
+    <p>Prinsip: standardisasi, multi-inisialisasi, pilih k dengan elbow + silhouette, tafsirkan profil klaster, laporkan k, γ, dan metode inisialisasi.</p>
+  </div>
+</div>
+</section>
+
+<div class="warn" id="J">
+  <h3>⚠️ Jebakan cepat</h3>
+  <ul>
+    <li>Confidence tinggi belum tentu bagus, jadi selalu cek <b>lift</b>.</li>
+    <li><b>Lift simetris</b>; confidence berarah. Asdos menulis lift bisa berbeda untuk X→Y dan Y→X, padahal secara matematis sama.</li>
+    <li>Association rule ≠ sebab-akibat.</li>
+    <li>CB mengatasi cold-start <b>item</b> baru; CF memberi serendipity tetapi bermasalah dengan cold-start.</li>
+    <li>PAM: ΔTC = 0 <b>tidak</b> diterima.</li>
+    <li>Silhouette makin <b>besar</b> makin baik; Davies-Bouldin makin <b>kecil</b> makin baik.</li>
+    <li>K-prototypes: <code>categorical=</code> berisi indeks kolom kategorik, dan fitur numerik distandardisasi dulu.</li>
+  </ul>
+</div>
+</div>
+</body>
+</html>
